@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Citizen Dashboard - Rural Management System{% endblock %}
+{% block page_title %}Citizen Portal{% endblock %}
+{% block page_subtitle %}Manage Your Rural Grievances and Monitor Redressal Status{% endblock %}
+
+{% block content %}
+<!-- Welcome Citizen Banner -->
+<div class="card-custom mb-4" style="background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 100%); color: #FFFFFF; border: none;">
+    <div class="card-custom-body p-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 fw-bold">
+                        <i class="fas fa-check-circle"></i> Verified Citizen
+                    </span>
+                    <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-1">
+                        Username: <strong>{{ citizen.username }}</strong>
+                    </span>
+                </div>
+                <h2 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 6px;">Namaste, {{ citizen.full_name }}</h2>
+                <p style="color: #CBD5E1; margin-bottom: 0; font-size: 0.9rem;">
+                    <i class="fas fa-location-dot text-danger"></i> Registered Area: 
+                    <strong>{{ citizen.village }}</strong>, {{ citizen.gram_panchayat }}, {{ citizen.taluk }}, {{ citizen.district }}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="#newGrievanceSection" class="btn-blue">
+                    <i class="fas fa-plus-circle"></i> Lodge New Grievance
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Counters for Citizen -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-folder-open"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ my_complaints|length }}</div>
+            <div class="stat-label">Total Complaints Lodged</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon amber">
+            <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ pending_count }}</div>
+            <div class="stat-label">Pending / Under Review</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-screwdriver-wrench"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ in_progress_count }}</div>
+            <div class="stat-label">Field Work In Progress</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-circle-check"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ resolved_count }}</div>
+            <div class="stat-label">Successfully Resolved</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- LODGE NEW GRIEVANCE FORM -->
+    <div class="col-lg-5 mb-4" id="newGrievanceSection">
+        <div class="card-custom">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-file-pen text-primary"></i> Lodge a New Grievance</h3>
+            </div>
+            <div class="card-custom-body">
+                
+                <div class="privacy-badge-banner mb-3 py-2 px-3">
+                    <i class="fas fa-shield-halved"></i>
+                    <small>No personal house numbers collected. Grievance tagged to Gram Panchayat & Village only.</small>
+                </div>
+
+                <form action="{{ url_for('submit_grievance') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label class="form-label" for="category">Grievance Category <span class="text-danger">*</span></label>
+                        <select name="category" id="category" class="form-select-custom" required>
+                            <option value="">-- Choose Category --</option>
+                            <option value="Drinking Water & Borewell">Drinking Water & Borewell</option>
+                            <option value="Electricity & Streetlights">Electricity & Streetlights</option>
+                            <option value="Roads & Drainage">Roads & Drainage</option>
+                            <option value="Sanitation & Solid Waste">Sanitation & Solid Waste</option>
+                            <option value="Agriculture & Irrigation">Agriculture & Irrigation</option>
+                            <option value="Public Distribution (Ration)">Public Distribution (Ration)</option>
+                            <option value="Health & Primary Centre">Health & Primary Centre</option>
+                            <option value="Other Rural Amenities">Other Rural Amenities</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="title">Grievance Title <span class="text-danger">*</span></label>
+                        <input type="text" name="title" id="title" class="form-control-custom" placeholder="e.g. Broken Handpump near Government School" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="description">Detailed Description <span class="text-danger">*</span></label>
+                        <textarea name="description" id="description" rows="3" class="form-control-custom" placeholder="Provide full details of the issue, landmark, and how long it has persisted..." required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="complaint_photo">Upload Complaint Photo (Optional)</label>
+                        <input type="file" name="complaint_photo" id="complaint_photo" class="form-control-custom" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+                        <div class="form-text">Accepted formats: JPG, JPEG, PNG (Max 5 MB). You may submit without a photo.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="urgency">Urgency Level <span class="text-danger">*</span></label>
+                        <select name="urgency" id="urgency" class="form-select-custom" required>
+                            <option value="Normal">Normal (Standard resolution)</option>
+                            <option value="Urgent">Urgent (Immediate attention required)</option>
+                            <option value="Emergency">Emergency (Safety or health hazard)</option>
+                        </select>
+                    </div>
+
+                    <!-- Location: 3 Dependent Dropdowns (Official Karnataka LGD) -->
+                    <div class="p-3 rounded bg-light mb-3 border">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <div class="fw-bold small text-navy">
+                                <i class="fas fa-map-pin text-primary"></i> Grievance Jurisdiction (Karnataka LGD):
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary border" style="font-size: 0.68rem;">Official LGD</span>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-12 mb-2">
+                                <label class="small text-secondary fw-semibold">1. District <span class="text-danger">*</span></label>
+                                <select name="district" id="grievanceDistrictSelect" class="form-select-custom form-select-sm" data-default="{{ citizen.district }}" required>
+                                    <option value="">-- Select District --</option>
+                                </select>
+                            </div>
+                            <div class="col-12 mb-2">
+                                <label class="small text-secondary fw-semibold">2. Taluk <span class="text-danger">*</span></label>
+                                <select name="taluk" id="grievanceTalukSelect" class="form-select-custom form-select-sm" data-default="{{ citizen.taluk }}" disabled required>
+                                    <option value="">-- Select Taluk --</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="small text-secondary fw-semibold">3. Gram Panchayat <span class="text-danger">*</span></label>
+                                <select name="gram_panchayat" id="grievanceGpSelect" class="form-select-custom form-select-sm" data-default="{{ citizen.gram_panchayat }}" disabled required>
+                                    <option value="">-- Select Gram Panchayat --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-blue w-100 justify-content-center py-2 fw-bold">
+                        <i class="fas fa-paper-plane"></i> Submit Grievance & Get Complaint ID
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MY RECENT GRIEVANCES LIST -->
+    <div class="col-lg-7 mb-4">
+        <div class="card-custom">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-list-check text-primary"></i> My Submitted Grievances</h3>
+                <span class="badge bg-secondary rounded-pill">{{ my_complaints|length }} Total</span>
+            </div>
+            <div class="card-custom-body p-0">
+                {% if my_complaints %}
+                    <div class="table-custom-wrapper">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Complaint ID</th>
+                                    <th>Category & Title</th>
+                                    <th>Village</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for g in my_complaints %}
+                                    <tr>
+                                        <td>
+                                            <span class="complaint-code">{{ g.complaint_id }}</span>
+                                            <div class="text-muted" style="font-size: 0.72rem;">{{ g.created_at[:10] }}</div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold text-navy" style="font-size: 0.88rem;">{{ g.title }}</div>
+                                            <div class="text-secondary small">{{ g.category }}</div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">{{ g.village }}</span>
+                                        </td>
+                                        <td>
+                                            {% if g.status == 'Pending' %}
+                                                <span class="status-pill pending"><i class="fas fa-clock"></i> Pending</span>
+                                            {% elif g.status == 'Under Review' %}
+                                                <span class="status-pill under-review"><i class="fas fa-magnifying-glass"></i> Review</span>
+                                            {% elif g.status == 'In Progress' %}
+                                                <span class="status-pill in-progress"><i class="fas fa-wrench"></i> In Progress</span>
+                                            {% elif g.status == 'Resolved' %}
+                                                <span class="status-pill resolved"><i class="fas fa-check"></i> Resolved</span>
+                                            {% else %}
+                                                <span class="status-pill rejected"><i class="fas fa-times"></i> Rejected</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('track_status', complaint_id=g.complaint_id) }}" class="btn-navy btn-sm" style="font-size: 0.78rem; padding: 4px 10px;">
+                                                <i class="fas fa-timeline"></i> Track
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="text-muted mb-3"><i class="fas fa-clipboard-check fa-3x"></i></div>
+                        <h5>No Grievances Submitted Yet</h5>
+                        <p class="text-secondary small">Use the form on the left to lodge your first rural complaint.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Authority Officer Login - Rural Management System{% endblock %}
+{% block page_title %}Officer Portal (Authority Login){% endblock %}
+{% block page_subtitle %}Secure Authentication for District, Taluk & Gram Panchayat Authorities{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="card-custom">
+            <div class="card-custom-header" style="background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 100%); color: #FFFFFF;">
+                <h3 style="color: #FFFFFF;">
+                    <i class="fas fa-user-tie"></i> Authority Officer Sign In
+                </h3>
+                <span class="badge bg-light text-navy fw-semibold">RBAC Protected</span>
+            </div>
+
+            <div class="card-custom-body p-4">
+                <p class="text-secondary small mb-4">
+                    Sign in with your authorized Officer credentials to review citizen grievances, filter by jurisdiction, update resolution status, and record official remarks.
+                </p>
+
+                <form action="{{ url_for('authority_login') }}" method="POST" id="authorityLoginForm">
+                    <input type="hidden" name="next" value="{{ next_url or '' }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="authorityUsername">Authority Username <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-secondary"><i class="fas fa-user-shield"></i></span>
+                            <input type="text" name="username" id="authorityUsername" class="form-control-custom" placeholder="e.g. authority" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="authorityPassword">Password <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-secondary"><i class="fas fa-lock"></i></span>
+                            <input type="password" name="password" id="authorityPassword" class="form-control-custom" placeholder="Enter your password" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-navy w-100 justify-content-center py-2 mb-3">
+                        <i class="fas fa-right-to-bracket"></i> Access Authority Dashboard
+                    </button>
+
+                    <div class="text-center small text-secondary">
+                        Are you a citizen? <a href="{{ url_for('login') }}" class="text-primary fw-bold">Citizen Login</a>
+                        &nbsp;|&nbsp;
+                        <a href="{{ url_for('login', role='admin') }}" class="text-primary fw-bold">PDO Admin Console</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card-footer bg-light p-3 border-top">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="fw-bold small text-navy"><i class="fas fa-key"></i> Demo Authority Officer Credentials:</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Authority Portal</span>
+                </div>
+                <div class="p-2 border rounded bg-white small">
+                    <div>Username: <code>authority</code> &nbsp;|&nbsp; Password: <code>authority123</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

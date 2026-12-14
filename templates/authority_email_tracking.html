@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Email Tracking & Acknowledgements - Authority Portal{% endblock %}
+{% block page_title %}Email Tracking & Acknowledgements{% endblock %}
+{% block page_subtitle %}Monitor Authority Complaint Emails and Acknowledgement Confirmations{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <a href="{{ url_for('authority_dashboard') }}" class="btn-outline-navy btn-sm">
+        <i class="fas fa-arrow-left"></i> Back to Authority Dashboard
+    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('authority_email_tracking') }}" class="btn btn-sm {% if not status_filter %}btn-navy{% else %}btn-light border{% endif %}">
+            All ({{ summary.total }})
+        </a>
+        <a href="{{ url_for('authority_email_tracking', status='Pending Acknowledgement') }}" class="btn btn-sm {% if status_filter == 'Pending Acknowledgement' %}btn-navy{% else %}btn-light border{% endif %}">
+            Pending Acknowledgement ({{ summary.pending }})
+        </a>
+        <a href="{{ url_for('authority_email_tracking', status='Acknowledged') }}" class="btn btn-sm {% if status_filter == 'Acknowledged' %}btn-navy{% else %}btn-light border{% endif %}">
+            Acknowledged ({{ summary.acknowledged }})
+        </a>
+        <a href="{{ url_for('authority_email_tracking', status='Sent') }}" class="btn btn-sm {% if status_filter == 'Sent' %}btn-navy{% else %}btn-light border{% endif %}">
+            Sent ({{ summary.sent }})
+        </a>
+        <a href="{{ url_for('authority_email_tracking', status='Failed') }}" class="btn btn-sm {% if status_filter == 'Failed' %}btn-navy{% else %}btn-light border{% endif %}">
+            Failed ({{ summary.failed }})
+        </a>
+    </div>
+</div>
+
+{% if smtp_missing %}
+    <div class="alert-custom alert-warning mb-4">
+        <i class="fas fa-triangle-exclamation text-warning fa-lg"></i>
+        <div>
+            <strong>SMTP Not Configured:</strong> Missing environment variable(s):
+            <code>{{ smtp_missing | join(', ') }}</code>.
+            Emails cannot be delivered until these environment variables (plus optional <code>SMTP_PORT</code>, <code>SMTP_FROM</code>, <code>SMTP_USE_TLS</code>/<code>SMTP_USE_SSL</code>) are set.
+        </div>
+    </div>
+{% endif %}
+
+<!-- Summary Stat Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-envelopes-bulk"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ summary.total }}</div>
+            <div class="stat-label">Total Authority Emails</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple"><i class="fas fa-paper-plane"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ summary.sent }}</div>
+            <div class="stat-label">Sent</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon amber"><i class="fas fa-hourglass-half"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ summary.pending }}</div>
+            <div class="stat-label">Pending Acknowledgement</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-circle-check"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ summary.acknowledged }}</div>
+            <div class="stat-label">Acknowledged</div>
+        </div>
+    </div>
+</div>
+
+<!-- Email Tracking Table -->
+<div class="card-custom">
+    <div class="card-custom-header">
+        <h3><i class="fas fa-envelope-open-text text-primary"></i> Authority Email Tracking Log</h3>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">
+            {{ records|length }} Record{{ '' if records|length == 1 else 's' }}
+        </span>
+    </div>
+    <div class="card-custom-body p-0">
+        {% if records %}
+            <div class="table-custom-wrapper">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Complaint ID</th>
+                            <th>Citizen Name</th>
+                            <th>Authority Name</th>
+                            <th>Authority Email Address</th>
+                            <th>Email Subject</th>
+                            <th>Date & Time Sent</th>
+                            <th>Email Sending Status</th>
+                            <th>Acknowledgement Status</th>
+                            <th>Acknowledgement Date & Time</th>
+                            <th>View Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in records %}
+                            <tr>
+                                <td>
+                                    <span class="complaint-code">{{ rec.complaint_id }}</span>
+                                </td>
+                                <td class="fw-semibold text-navy">{{ rec.citizen_name }}</td>
+                                <td>
+                                    <div class="fw-semibold text-navy">{{ rec.authority_name }}</div>
+                                    <div class="text-muted small">{{ rec.authority_designation }}</div>
+                                </td>
+                                <td class="small text-primary">{{ rec.authority_email }}</td>
+                                <td class="small">
+                                    <div class="fw-semibold text-navy">{{ rec.email_subject }}</div>
+                                    {% if rec.email_status == 'Failed' and rec.error_message %}
+                                        <div class="text-danger" style="font-size: 0.74rem;">{{ rec.error_message }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-secondary">{{ rec.sent_at }}</td>
+                                <td>
+                                    {% if rec.email_status == 'Sent' %}
+                                        <span class="status-pill resolved"><i class="fas fa-check"></i> Sent</span>
+                                    {% else %}
+                                        <span class="status-pill rejected"><i class="fas fa-triangle-exclamation"></i> Failed</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if rec.ack_status == 'Acknowledged' %}
+                                        <span class="status-pill resolved"><i class="fas fa-circle-check"></i> Acknowledged</span>
+                                    {% else %}
+                                        <span class="status-pill pending"><i class="fas fa-clock"></i> Pending Acknowledgement</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-secondary">
+                                    {{ rec.acknowledged_at or '—' }}
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <a href="{{ url_for('authority_complaint_detail', complaint_id=rec.complaint_id) }}" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size: 0.76rem;">
+                                            <i class="fas fa-eye"></i> View Details
+                                        </a>
+                                        {% if rec.email_status == 'Sent' and rec.ack_status == 'Pending Acknowledgement' and rec.authority_id == session.get('user_id') %}
+                                            <a href="{{ url_for('authority_acknowledge', token=rec.ack_token) }}" class="btn btn-sm btn-primary py-1 px-2" style="font-size: 0.76rem;">
+                                                <i class="fas fa-check-double"></i> Acknowledge
+                                            </a>
+                                        {% elif rec.email_status == 'Failed' %}
+                                            <form action="{{ url_for('authority_resend_email', tracking_id=rec.id) }}" method="POST" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size: 0.76rem;">
+                                                    <i class="fas fa-rotate-right"></i> Resend
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <div class="text-muted mb-3"><i class="fas fa-envelope-open fa-3x"></i></div>
+                <h5>No Email Tracking Records Found</h5>
+                <p class="text-secondary small">When citizens submit new complaints, authority notification emails and acknowledgement statuses appear here.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

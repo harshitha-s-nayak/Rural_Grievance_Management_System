@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Rural Management System - Gram Panchayat Citizen Care{% endblock %}
+{% block page_title %}Welcome to Rural Care Portal{% endblock %}
+{% block page_subtitle %}Bridging Gram Panchayats and Citizens with Transparent Digital Governance{% endblock %}
+
+{% block content %}
+<!-- Rural Themed Hero Section -->
+<section class="rural-hero">
+    <div class="hero-pill">
+        <i class="fas fa-seedling"></i> Digital Gram Panchayat Initiative
+    </div>
+    <h1 class="hero-title">Empowering Rural Communities,<br>Resolving Grievances Faster.</h1>
+    <p class="hero-subtitle">
+        A dedicated digital platform for rural citizens to submit local complaints regarding drinking water,
+        streetlights, roads, and village sanitation directly to Gram Panchayat development officers.
+    </p>
+    <div class="hero-actions">
+        {% if session.get('user_type') == 'citizen' %}
+            <a href="{{ url_for('submit_grievance') }}" class="btn-blue">
+                <i class="fas fa-file-circle-plus"></i> Lodge a New Grievance
+            </a>
+            <a href="{{ url_for('citizen_dashboard') }}" class="btn-light-custom">
+                <i class="fas fa-gauge-high"></i> View My Dashboard
+            </a>
+        {% else %}
+            <a href="{{ url_for('register') }}" class="btn-blue">
+                <i class="fas fa-user-plus"></i> Register as Citizen
+            </a>
+            <a href="{{ url_for('login') }}" class="btn-light-custom">
+                <i class="fas fa-right-to-bracket"></i> Citizen Login
+            </a>
+        {% endif %}
+        <a href="{{ url_for('track_status') }}" class="btn-outline-navy" style="background: rgba(255,255,255,0.15); color: #FFFFFF; border-color: rgba(255,255,255,0.4);">
+            <i class="fas fa-magnifying-glass-location"></i> Track Complaint Status
+        </a>
+    </div>
+</section>
+
+<!-- Quick Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-clipboard-list"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">Total Grievances Registered</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-circle-check"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.resolved }}</div>
+            <div class="stat-label">Complaints Resolved</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon amber">
+            <i class="fas fa-clock-rotate-left"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.in_progress + stats.pending }}</div>
+            <div class="stat-label">Active / Under Process</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-mountain-sun"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">12+</div>
+            <div class="stat-label">Gram Panchayats Connected</div>
+        </div>
+    </div>
+</div>
+
+<!-- Citizen Privacy Guarantee Banner -->
+<div class="privacy-badge-banner">
+    <i class="fas fa-user-shield"></i>
+    <div>
+        <strong>Strict Privacy Standard:</strong> We never collect personal house numbers or door addresses. Grievances are organized purely at the <strong>District, Taluk, Gram Panchayat, and Village</strong> administrative levels.
+    </div>
+</div>
+
+<!-- Main Services Offered Grid -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card-custom h-100 p-4 text-center">
+            <div style="width: 56px; height: 56px; border-radius: 12px; background: #EBF3FE; color: #1D4ED8; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 1.5rem;">
+                <i class="fas fa-faucet-drip"></i>
+            </div>
+            <h4 style="font-size: 1.05rem; font-weight: 700; color: #0A192F; margin-bottom: 8px;">Drinking Water</h4>
+            <p style="font-size: 0.84rem; color: #64748B; margin-bottom: 0;">Report non-functional borewells, pipeline bursts, motor burnouts, or water tank contamination.</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card-custom h-100 p-4 text-center">
+            <div style="width: 56px; height: 56px; border-radius: 12px; background: #FEF3C7; color: #B45309; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 1.5rem;">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <h4 style="font-size: 1.05rem; font-weight: 700; color: #0A192F; margin-bottom: 8px;">Streetlights & Power</h4>
+            <p style="font-size: 0.84rem; color: #64748B; margin-bottom: 0;">Lodge issues regarding dark village roads, hanging electrical cables, and damaged distribution boxes.</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card-custom h-100 p-4 text-center">
+            <div style="width: 56px; height: 56px; border-radius: 12px; background: #ECFDF5; color: #059669; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 1.5rem;">
+                <i class="fas fa-road"></i>
+            </div>
+            <h4 style="font-size: 1.05rem; font-weight: 700; color: #0A192F; margin-bottom: 8px;">Roads & Culverts</h4>
+            <p style="font-size: 0.84rem; color: #64748B; margin-bottom: 0;">Address potholes on approach roads, missing drain slabs, or bridge water-logging after heavy rains.</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card-custom h-100 p-4 text-center">
+            <div style="width: 56px; height: 56px; border-radius: 12px; background: #EEF2FF; color: #4338CA; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 1.5rem;">
+                <i class="fas fa-recycle"></i>
+            </div>
+            <h4 style="font-size: 1.05rem; font-weight: 700; color: #0A192F; margin-bottom: 8px;">Village Sanitation</h4>
+            <p style="font-size: 0.84rem; color: #64748B; margin-bottom: 0;">Notify the Gram Panchayat regarding open drainage blockages, solid waste collection, and spraying.</p>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works Section -->
+<div class="card-custom mb-4">
+    <div class="card-custom-header">
+        <h3><i class="fas fa-route text-primary"></i> 4-Step Grievance Redressal Process</h3>
+    </div>
+    <div class="card-custom-body">
+        <div class="row text-center g-4">
+            <div class="col-md-3">
+                <div style="font-size: 2rem; color: #2563EB; font-weight: 800; margin-bottom: 8px;">01</div>
+                <h5 style="font-size: 0.95rem; font-weight: 700;">Mobile Verified Signup</h5>
+                <p style="font-size: 0.82rem; color: #64748B;">Verify with an OTP and receive an official unique Citizen Username.</p>
+            </div>
+            <div class="col-md-3">
+                <div style="font-size: 2rem; color: #2563EB; font-weight: 800; margin-bottom: 8px;">02</div>
+                <h5 style="font-size: 0.95rem; font-weight: 700;">Lodge Complaint</h5>
+                <p style="font-size: 0.82rem; color: #64748B;">Select your Village & Gram Panchayat, choose category, and submit issue.</p>
+            </div>
+            <div class="col-md-3">
+                <div style="font-size: 2rem; color: #2563EB; font-weight: 800; margin-bottom: 8px;">03</div>
+                <h5 style="font-size: 0.95rem; font-weight: 700;">Officer Action</h5>
+                <p style="font-size: 0.82rem; color: #64748B;">Panchayat Development Officers inspect and dispatch field teams.</p>
+            </div>
+            <div class="col-md-3">
+                <div style="font-size: 2rem; color: #2563EB; font-weight: 800; margin-bottom: 8px;">04</div>
+                <h5 style="font-size: 0.95rem; font-weight: 700;">Track & Resolve</h5>
+                <p style="font-size: 0.82rem; color: #64748B;">Receive a unique Complaint ID to monitor real-time resolution remarks.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rural Helpdesk & Emergency Contacts -->
+<div class="card-custom" id="helpline">
+    <div class="card-custom-header">
+        <h3><i class="fas fa-phone-volume text-success"></i> Gram Panchayat Rural Helplines</h3>
+    </div>
+    <div class="card-custom-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 border rounded bg-light">
+                    <div class="fw-bold text-navy"><i class="fas fa-tint text-primary"></i> Rural Drinking Water Mission</div>
+                    <div class="text-secondary small">Toll-Free: <strong>1800-425-9988</strong></div>
+                    <div class="text-muted small">Timings: 24x7 Control Room</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 border rounded bg-light">
+                    <div class="fw-bold text-navy"><i class="fas fa-bolt text-warning"></i> Rural Electricity Fault Roster</div>
+                    <div class="text-secondary small">Helpline: <strong>1912 / 1800-425-2211</strong></div>
+                    <div class="text-muted small">Bescom / Mescom Rural Line</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 border rounded bg-light">
+                    <div class="fw-bold text-navy"><i class="fas fa-building text-primary"></i> Taluk Panchayat Control Desk</div>
+                    <div class="text-secondary small">Direct line: <strong>080-2234-5678</strong></div>
+                    <div class="text-muted small">Monday to Saturday: 9 AM - 6 PM</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

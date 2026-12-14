@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Track Grievance Status - Rural Management System{% endblock %}
+{% block page_title %}Grievance Status Tracker{% endblock %}
+{% block page_subtitle %}Check Real-Time Status and Official Resolution Remarks for Your Complaint{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+
+        <!-- Search Box Card -->
+        <div class="card-custom mb-4">
+            <div class="card-custom-body p-4">
+                <form action="{{ url_for('track_status') }}" method="GET" class="row g-3 align-items-center">
+                    <div class="col-md-9">
+                        <label class="form-label" for="searchComplaintId">Enter Unique Complaint ID or Registered Mobile Number</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white text-primary"><i class="fas fa-barcode"></i></span>
+                            <input type="text" name="complaint_id" id="searchComplaintId" value="{{ search_id or '' }}" class="form-control-custom" placeholder="e.g. GRV-2026-1001 or 9876543210" required>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label d-none d-md-block">&nbsp;</label>
+                        <button type="submit" class="btn-navy w-100 justify-content-center py-2" style="height: 48px;">
+                            <i class="fas fa-magnifying-glass"></i> Track Status
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if complaint %}
+            <!-- Grievance Found Details Card -->
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <div>
+                        <span class="badge bg-primary text-white me-2">Complaint Details</span>
+                        <span class="complaint-code" style="font-size: 1.05rem;">{{ complaint.complaint_id }}</span>
+                    </div>
+                    <div>
+                        {% if complaint.status == 'Pending' %}
+                            <span class="status-pill pending"><i class="fas fa-clock"></i> Pending</span>
+                        {% elif complaint.status == 'Under Review' %}
+                            <span class="status-pill under-review"><i class="fas fa-magnifying-glass"></i> Under Review</span>
+                        {% elif complaint.status == 'In Progress' %}
+                            <span class="status-pill in-progress"><i class="fas fa-wrench"></i> In Progress</span>
+                        {% elif complaint.status == 'Resolved' %}
+                            <span class="status-pill resolved"><i class="fas fa-check-circle"></i> Resolved</span>
+                        {% else %}
+                            <span class="status-pill rejected"><i class="fas fa-times-circle"></i> Rejected</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card-custom-body">
+                    
+                    <!-- Interactive Stepped Progress Tracker -->
+                    <div class="timeline-stepper">
+                        <!-- Step 1: Submitted -->
+                        <div class="timeline-step {% if complaint.status in ['Pending', 'Under Review', 'In Progress', 'Resolved'] %}completed active{% endif %}">
+                            <div class="step-circle"><i class="fas fa-file-circle-check"></i></div>
+                            <div class="step-label">Submitted</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">{{ complaint.created_at[:10] }}</div>
+                        </div>
+
+                        <!-- Step 2: Under Review -->
+                        <div class="timeline-step {% if complaint.status in ['Under Review', 'In Progress', 'Resolved'] %}completed active{% endif %}">
+                            <div class="step-circle"><i class="fas fa-magnifying-glass"></i></div>
+                            <div class="step-label">Under Review</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">Verified by PDO</div>
+                        </div>
+
+                        <!-- Step 3: In Progress -->
+                        <div class="timeline-step {% if complaint.status in ['In Progress', 'Resolved'] %}completed active{% endif %}">
+                            <div class="step-circle"><i class="fas fa-screwdriver-wrench"></i></div>
+                            <div class="step-label">In Progress</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">Field Work</div>
+                        </div>
+
+                        <!-- Step 4: Resolved -->
+                        <div class="timeline-step {% if complaint.status == 'Resolved' %}completed active{% endif %}">
+                            <div class="step-circle"><i class="fas fa-circle-check"></i></div>
+                            <div class="step-label">Resolved</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">Completed</div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" style="border-color: #E2E8F0;">
+
+                    <!-- Grievance Information Grid -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-7">
+                            <h4 class="fw-bold text-navy mb-2">{{ complaint.title }}</h4>
+                            <p class="text-secondary mb-3">{{ complaint.description }}</p>
+
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-light text-dark border">
+                                    <i class="fas fa-tag text-primary"></i> {{ complaint.category }}
+                                </span>
+                                <span class="urgency-badge urgency-{{ complaint.urgency|lower }}">
+                                    Priority: {{ complaint.urgency }}
+                                </span>
+                                <span class="badge bg-light text-dark border">
+                                    <i class="fas fa-calendar"></i> Lodged: {{ complaint.created_at }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-5">
+                            <div class="p-3 rounded bg-light border">
+                                <h6 class="fw-bold text-navy mb-2"><i class="fas fa-map-location-dot text-primary"></i> Administrative Location</h6>
+                                <div class="small mb-1"><strong>Village:</strong> {{ complaint.village }}</div>
+                                <div class="small mb-1"><strong>Gram Panchayat:</strong> {{ complaint.gram_panchayat }}</div>
+                                <div class="small mb-1"><strong>Taluk:</strong> {{ complaint.taluk }}</div>
+                                <div class="small mb-2"><strong>District:</strong> {{ complaint.district }}</div>
+                                <div class="text-success small fw-semibold">
+                                    <i class="fas fa-shield-alt"></i> Village level jurisdiction verified.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Official Panchayat Remarks Box -->
+                    <div class="p-3 rounded" style="background: #EFF6FF; border-left: 5px solid #2563EB;">
+                        <h6 class="fw-bold text-navy mb-1">
+                            <i class="fas fa-comment-dots text-primary"></i> Official Panchayat Development Officer (PDO) Remarks:
+                        </h6>
+                        <p class="mb-0 text-secondary" style="font-size: 0.92rem;">
+                            {% if complaint.admin_remarks %}
+                                {{ complaint.admin_remarks }}
+                            {% else %}
+                                <em>Grievance has been recorded and is waiting for officer inspection. Further updates will appear here.</em>
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <!-- Audit Trail / History Logs -->
+                    {% if logs %}
+                        <div class="mt-4">
+                            <h6 class="fw-bold text-navy mb-3"><i class="fas fa-clock-rotate-left"></i> Timeline Action Logs</h6>
+                            <div class="list-group">
+                                {% for log in logs %}
+                                    <div class="list-group-item d-flex justify-content-between align-items-center py-2 px-3 small">
+                                        <div>
+                                            <span class="fw-bold text-navy">{{ log.status }}</span>: {{ log.remarks }}
+                                            <span class="text-muted ms-2">({{ log.updated_by }})</span>
+                                        </div>
+                                        <div class="text-muted">{{ log.created_at }}</div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+
+        {% elif search_id %}
+            <!-- Not Found Notice -->
+            <div class="card-custom text-center py-5">
+                <div class="text-warning mb-3"><i class="fas fa-triangle-exclamation fa-3x"></i></div>
+                <h4>No Grievance Found</h4>
+                <p class="text-secondary">We couldn't find any complaint matching ID or mobile: <strong>{{ search_id }}</strong></p>
+                <p class="small text-muted">Please double-check the Complaint ID or registered mobile number.</p>
+            </div>
+        {% else %}
+            <!-- Demo Tracker Suggestion Box -->
+            <div class="card-custom p-4 bg-light text-center border-dashed">
+                <div class="text-primary mb-2"><i class="fas fa-circle-info fa-2x"></i></div>
+                <h5 class="fw-bold">Ready to Track</h5>
+                <p class="text-secondary small mb-3">Enter any Complaint ID above to see real-time status and officer resolution remarks.</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{{ url_for('track_status', complaint_id='GRV-2026-1001') }}" class="btn btn-sm btn-outline-primary">
+                        Demo: Test GRV-2026-1001 (In Progress)
+                    </a>
+                    <a href="{{ url_for('track_status', complaint_id='GRV-2026-1003') }}" class="btn btn-sm btn-outline-success">
+                        Demo: Test GRV-2026-1003 (Resolved)
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

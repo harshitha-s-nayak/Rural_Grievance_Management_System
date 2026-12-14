@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Rural Management System{% endblock %}
+{% block page_title %}Panchayat Officer Console{% endblock %}
+{% block page_subtitle %}Administrative Grievance Review, Field Action Allocation & Statistical Reports{% endblock %}
+
+{% block content %}
+<!-- Top Metrics Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-boxes-stacked"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">Total Grievances</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon amber">
+            <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.pending }}</div>
+            <div class="stat-label">Pending Action</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-screwdriver-wrench"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.in_progress }}</div>
+            <div class="stat-label">In Progress</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-circle-check"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.resolved }}</div>
+            <div class="stat-label">Resolved Cases</div>
+        </div>
+    </div>
+</div>
+
+<!-- Visual Analytics Charts Row -->
+<div class="row g-4 mb-4">
+    <!-- Category Distribution Chart -->
+    <div class="col-lg-7">
+        <div class="card-custom h-100">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-chart-column text-primary"></i> Complaints by Category</h3>
+                <span class="badge bg-light text-secondary border">Gram Panchayat Wide</span>
+            </div>
+            <div class="card-custom-body" style="height: 280px; position: relative;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Breakdown Chart -->
+    <div class="col-lg-5">
+        <div class="card-custom h-100">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-chart-pie text-primary"></i> Status Overview</h3>
+                <span class="badge bg-light text-secondary border">Resolution Health</span>
+            </div>
+            <div class="card-custom-body" style="height: 280px; position: relative;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Grievances Management Table -->
+<div class="card-custom">
+    <div class="card-custom-header">
+        <h3><i class="fas fa-list-check text-primary"></i> Grievance Management Roster</h3>
+        <div>
+            <a href="{{ url_for('admin_reports') }}" class="btn-outline-navy btn-sm" style="font-size: 0.8rem;">
+                <i class="fas fa-file-pdf"></i> Generate Report
+            </a>
+        </div>
+    </div>
+
+    <div class="p-3 border-bottom bg-light">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" id="adminTableSearch" class="form-control form-control-sm" placeholder="Search by ID, Citizen, Village, or Keyword...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select id="adminStatusFilter" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Under Review">Under Review</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <select id="adminCategoryFilter" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    <option value="Drinking Water & Borewell">Drinking Water</option>
+                    <option value="Electricity & Streetlights">Electricity</option>
+                    <option value="Roads & Drainage">Roads & Drainage</option>
+                    <option value="Sanitation & Solid Waste">Sanitation</option>
+                    <option value="Agriculture & Irrigation">Agriculture</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-custom-body p-0">
+        <div class="table-custom-wrapper">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Complaint ID</th>
+                        <th>Citizen & Mobile</th>
+                        <th>Category & Issue</th>
+                        <th>Village / GP</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="grievanceTableBody">
+                    {% for g in grievances %}
+                        <tr data-status="{{ g.status }}" data-category="{{ g.category }}">
+                            <td>
+                                <span class="complaint-code">{{ g.complaint_id }}</span>
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ g.created_at[:10] }}</div>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-navy" style="font-size: 0.88rem;">{{ g.citizen_name }}</div>
+                                <div class="text-secondary small"><i class="fas fa-phone-alt fa-xs"></i> {{ g.mobile }}</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-navy text-truncate" style="max-width: 220px;" title="{{ g.title }}">
+                                    {{ g.title }}
+                                </div>
+                                <div class="text-secondary small">{{ g.category }}</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" style="font-size: 0.84rem;">{{ g.village }}</div>
+                                <div class="text-muted small">{{ g.gram_panchayat }}</div>
+                            </td>
+                            <td>
+                                <span class="urgency-badge urgency-{{ g.urgency|lower }}">
+                                    {{ g.urgency }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if g.status == 'Pending' %}
+                                    <span class="status-pill pending">Pending</span>
+                                {% elif g.status == 'Under Review' %}
+                                    <span class="status-pill under-review">Review</span>
+                                {% elif g.status == 'In Progress' %}
+                                    <span class="status-pill in-progress">In Progress</span>
+                                {% elif g.status == 'Resolved' %}
+                                    <span class="status-pill resolved">Resolved</span>
+                                {% else %}
+                                    <span class="status-pill rejected">Rejected</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <button type="button" class="btn btn-sm btn-primary py-1 px-2" style="font-size: 0.78rem;" onclick="openStatusModal('{{ g.complaint_id }}', '{{ g.status }}', `{{ g.admin_remarks|replace('`', '') }}`)">
+                                        <i class="fas fa-pen-to-square"></i> Update
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary py-1 px-2"
+                                            style="font-size: 0.78rem;"
+                                            title="View Complaint Details & Photo"
+                                            data-complaint-id="{{ g.complaint_id }}"
+                                            data-title="{{ g.title }}"
+                                            data-citizen="{{ g.citizen_name }}"
+                                            data-mobile="{{ g.mobile }}"
+                                            data-category="{{ g.category }}"
+                                            data-location="{{ g.village }}, {{ g.gram_panchayat }}, {{ g.taluk }}, {{ g.district }}"
+                                            data-description="{{ g.description }}"
+                                            data-status="{{ g.status }}"
+                                            data-remarks="{{ g.admin_remarks or 'No remarks recorded yet.' }}"
+                                            data-photo-url="{{ url_for('serve_uploaded_photo', filename=g.photo_path.replace('uploads/', '', 1)) if g.photo_path else '' }}"
+                                            onclick="openAdminDetailModal(this)">
+                                        <i class="fas fa-image"></i> Details
+                                    </button>
+                                    <a href="{{ url_for('track_status', complaint_id=g.complaint_id) }}" class="btn btn-sm btn-outline-secondary py-1 px-2" style="font-size: 0.78rem;" title="View Timeline">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ================= STATUS UPDATE MODAL ================= -->
+<div class="modal-overlay" id="statusModal">
+    <div class="modal-dialog-custom">
+        <div class="modal-header-custom">
+            <h4><i class="fas fa-clipboard-check"></i> Update Grievance Status</h4>
+            <button type="button" class="modal-close-btn" onclick="closeStatusModal()">&times;</button>
+        </div>
+        <div class="modal-body-custom">
+            <form action="{{ url_for('admin_update_status') }}" method="POST">
+                <input type="hidden" name="complaint_id" id="modalComplaintId">
+
+                <div class="mb-3">
+                    <label class="form-label">Complaint ID:</label>
+                    <div class="complaint-code py-2 px-3 fw-bold" id="modalDisplayId">GRV-XXXX</div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="modalStatusSelect">Grievance Status <span class="text-danger">*</span></label>
+                    <select name="status" id="modalStatusSelect" class="form-select-custom" required>
+                        <option value="Pending">Pending (Awaiting inspection)</option>
+                        <option value="Under Review">Under Review (Inspected by Panchayat Officer)</option>
+                        <option value="In Progress">In Progress (Field repair / maintenance assigned)</option>
+                        <option value="Resolved">Resolved (Work successfully completed)</option>
+                        <option value="Rejected">Rejected (Out of jurisdiction / Invalid complaint)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="modalRemarksInput">Official Action Remarks <span class="text-danger">*</span></label>
+                    <textarea name="admin_remarks" id="modalRemarksInput" rows="3" class="form-control-custom" placeholder="State the action taken, technician team dispatched, or resolution notes..." required></textarea>
+                    <div class="form-text">These remarks will be visible to the citizen on the public tracking page.</div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-2">
+                    <button type="button" class="btn btn-light" onclick="closeStatusModal()">Cancel</button>
+                    <button type="submit" class="btn-navy">
+                        <i class="fas fa-save"></i> Save Status & Notify Citizen
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- ================= COMPLAINT DETAILS & PHOTO MODAL ================= -->
+<div class="modal-overlay" id="adminDetailModal">
+    <div class="modal-dialog-custom" style="max-width: 640px;">
+        <div class="modal-header-custom">
+            <h4><i class="fas fa-file-lines"></i> Complaint Details</h4>
+            <button type="button" class="modal-close-btn" onclick="closeAdminDetailModal()">&times;</button>
+        </div>
+        <div class="modal-body-custom" style="max-height: 80vh; overflow-y: auto;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="complaint-code fw-bold" id="detailModalId">GRV-XXXX</span>
+                <span class="badge bg-primary-subtle text-primary border" id="detailModalStatus">Pending</span>
+            </div>
+
+            <h5 class="fw-bold text-navy mb-2" id="detailModalTitle"></h5>
+            <div class="small text-secondary mb-3">
+                <div><strong>Citizen:</strong> <span id="detailModalCitizen"></span> (<span id="detailModalMobile"></span>)</div>
+                <div><strong>Category:</strong> <span id="detailModalCategory"></span></div>
+                <div><strong>Location:</strong> <span id="detailModalLocation"></span></div>
+            </div>
+
+            <div class="p-3 rounded bg-light border mb-3">
+                <div class="fw-bold small text-navy mb-1">Description</div>
+                <p class="mb-0 small text-secondary" id="detailModalDescription"></p>
+            </div>
+
+            <div class="p-3 rounded bg-light border mb-3">
+                <div class="fw-bold small text-navy mb-2"><i class="fas fa-camera text-primary"></i> Attached Complaint Photo</div>
+                <div id="detailModalPhotoWrapper" style="display: none;">
+                    <a id="detailModalPhotoLink" href="#" target="_blank" title="Open full size image">
+                        <img id="detailModalPhotoImg" src="" alt="Complaint Photo" class="img-fluid rounded border" style="max-height: 280px; object-fit: contain; background: #FFFFFF;">
+                    </a>
+                </div>
+                <p id="detailModalNoPhoto" class="mb-0 small text-muted fst-italic" style="display: none;">No photo attached</p>
+            </div>
+
+            <div class="p-3 rounded mb-3" style="background: #EFF6FF; border-left: 4px solid #2563EB;">
+                <div class="fw-bold small text-navy mb-1">Official Remarks</div>
+                <p class="mb-0 small text-secondary" id="detailModalRemarks"></p>
+            </div>
+
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn-navy btn-sm" onclick="closeAdminDetailModal()">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/admin-charts.js') }}"></script>
+<script>
+function openAdminDetailModal(btn) {
+    document.getElementById('detailModalId').textContent = btn.getAttribute('data-complaint-id');
+    document.getElementById('detailModalStatus').textContent = btn.getAttribute('data-status');
+    document.getElementById('detailModalTitle').textContent = btn.getAttribute('data-title');
+    document.getElementById('detailModalCitizen').textContent = btn.getAttribute('data-citizen');
+    document.getElementById('detailModalMobile').textContent = btn.getAttribute('data-mobile');
+    document.getElementById('detailModalCategory').textContent = btn.getAttribute('data-category');
+    document.getElementById('detailModalLocation').textContent = btn.getAttribute('data-location');
+    document.getElementById('detailModalDescription').textContent = btn.getAttribute('data-description');
+    document.getElementById('detailModalRemarks').textContent = btn.getAttribute('data-remarks');
+
+    const photoUrl = btn.getAttribute('data-photo-url');
+    const photoWrapper = document.getElementById('detailModalPhotoWrapper');
+    const noPhotoEl = document.getElementById('detailModalNoPhoto');
+    const photoImg = document.getElementById('detailModalPhotoImg');
+    const photoLink = document.getElementById('detailModalPhotoLink');
+
+    if (photoUrl) {
+        photoImg.src = photoUrl;
+        photoLink.href = photoUrl;
+        photoWrapper.style.display = 'block';
+        noPhotoEl.style.display = 'none';
+    } else {
+        photoImg.src = '';
+        photoLink.href = '#';
+        photoWrapper.style.display = 'none';
+        noPhotoEl.style.display = 'block';
+    }
+
+    document.getElementById('adminDetailModal').classList.add('show');
+}
+
+function closeAdminDetailModal() {
+    const modal = document.getElementById('adminDetailModal');
+    if (modal) modal.classList.remove('show');
+}
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeAdminDetailModal();
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    const categoryData = {{ category_counts | tojson }};
+    const statusData = {{ status_counts | tojson }};
+    initAdminCharts(categoryData, statusData);
+});
+</script>
+{% endblock %}

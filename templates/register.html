@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Citizen Registration - Rural Management System{% endblock %}
+{% block page_title %}Citizen Registration Portal{% endblock %}
+{% block page_subtitle %}Register with Mobile Verification to Receive Your Unique Citizen ID{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        
+        <!-- Privacy Guarantee Banner -->
+        <div class="privacy-badge-banner">
+            <i class="fas fa-shield-halved"></i>
+            <div>
+                <strong>Privacy Protected Registration:</strong> In accordance with Rural Grievance Redressal norms, we <strong>never</strong> ask for or store house numbers, door numbers, or private street addresses. Only your <strong>District, Taluk, Gram Panchayat, and Village</strong> are required.
+            </div>
+        </div>
+
+        <div class="card-custom">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-id-card text-primary"></i> Citizen Enrolment Form</h3>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill">
+                    Step-by-Step Verification
+                </span>
+            </div>
+            
+            <div class="card-custom-body">
+                <form action="{{ url_for('register') }}" method="POST" id="citizenRegForm">
+                    
+                    <!-- ================= STEP 1: MOBILE VERIFICATION ================= -->
+                    <div class="p-3 rounded mb-4" style="background: #F8FAFC; border: 1.5px dashed #CBD5E1;">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 24px; height: 24px;">1</span>
+                            <h5 class="m-0 fw-bold text-navy" style="font-size: 1rem;">Mobile Number Verification</h5>
+                        </div>
+                        <p class="text-secondary small mb-3">
+                            First-time registration begins with mobile verification to ensure authentic rural complaints.
+                        </p>
+
+                        <div class="row g-2 align-items-end mb-2">
+                            <div class="col-md-8">
+                                <label class="form-label" for="regMobile">Mobile Number (10 Digits) <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white text-secondary fw-semibold">+91</span>
+                                    <input type="tel" name="mobile" id="regMobile" class="form-control-custom" placeholder="e.g. 9876543210" maxlength="10" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="button" id="sendOtpBtn" class="btn-navy w-100 justify-content-center" style="height: 48px;">
+                                    <i class="fas fa-paper-plane"></i> Send OTP
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- OTP Notice Display -->
+                        <div id="otpNotice" class="my-2" style="display: none;"></div>
+
+                        <!-- OTP Input Group (Hidden initially) -->
+                        <div id="otpInputGroup" class="row g-2 align-items-end mt-2" style="display: none;">
+                            <div class="col-md-8">
+                                <label class="form-label" for="regOtp">Enter 6-Digit OTP <span class="text-danger">*</span></label>
+                                <input type="text" id="regOtp" class="form-control-custom" placeholder="Enter verification code" maxlength="6">
+                            </div>
+                            <div class="col-md-4">
+                                <button type="button" id="verifyOtpBtn" class="btn-blue w-100 justify-content-center" style="height: 48px;">
+                                    <i class="fas fa-shield-check"></i> Verify OTP
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ================= STEP 2: PROFILE & LOCATION DETAILS ================= -->
+                    <div id="registrationStep2" style="display: none;">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <span class="badge bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 24px; height: 24px;">2</span>
+                            <h5 class="m-0 fw-bold text-navy" style="font-size: 1rem;">Citizen Profile & Village Location</h5>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="form-label" for="fullName">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" name="full_name" id="fullName" class="form-control-custom" placeholder="Enter your full legal name" required>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label" for="regEmail">Email Address <span class="text-danger">*</span></label>
+                                <input type="email" name="email" id="regEmail" class="form-control-custom" placeholder="e.g. citizen@example.com" required>
+                                <div class="form-text">Used for complaint acknowledgements and status updates.</div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="form-label" for="password">Create Password <span class="text-danger">*</span></label>
+                                <input type="password" name="password" id="password" class="form-control-custom" placeholder="Minimum 6 characters" minlength="6" required>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label" for="confirmPassword">Confirm Password <span class="text-danger">*</span></label>
+                                <input type="password" name="confirm_password" id="confirmPassword" class="form-control-custom" placeholder="Re-enter password" required>
+                            </div>
+                        </div>
+
+                        <!-- Rural Location Fields: Official Karnataka LGD 3-Tier Hierarchy -->
+                        <div class="p-3 rounded mb-3" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="fw-bold text-success small">
+                                    <i class="fas fa-map-location-dot"></i> Administrative Location (Official Karnataka LGD):
+                                </div>
+                                <span class="badge bg-success text-white" style="font-size: 0.7rem;">Official LGD Data</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="districtSelect">1. District <span class="text-danger">*</span></label>
+                                    <select name="district" id="districtSelect" class="form-select-custom" required>
+                                        <option value="">-- Select District --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="talukSelect">2. Taluk <span class="text-danger">*</span></label>
+                                    <select name="taluk" id="talukSelect" class="form-select-custom" disabled required>
+                                        <option value="">-- Select Taluk --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="gpSelect">3. Gram Panchayat <span class="text-danger">*</span></label>
+                                    <select name="gram_panchayat" id="gpSelect" class="form-select-custom" disabled required>
+                                        <option value="">-- Select Gram Panchayat --</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-text mt-2" style="color: #15803D;">
+                                <i class="fas fa-circle-check"></i> Sourced from Government of India Local Government Directory (LGD) across all 31 Districts and 5,946 Gram Panchayats.
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info py-2 px-3 small">
+                            <i class="fas fa-asterisk"></i> Upon registration, the system will automatically generate a <strong>Unique Citizen Username</strong> (e.g., <code>CITIZEN-XXXXX</code>) which you will use to log in.
+                        </div>
+
+                        <button type="submit" id="registerSubmitBtn" class="btn-blue w-100 justify-content-center py-3 fw-bold" style="font-size: 1rem;">
+                            <i class="fas fa-user-check"></i> Complete Registration & Generate Username
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-custom-header border-top justify-content-center bg-light">
+                <span class="text-secondary small">
+                    Already registered? <a href="{{ url_for('login') }}" class="fw-bold text-primary">Login with your Username</a>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

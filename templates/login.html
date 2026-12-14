@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Rural Management System{% endblock %}
+{% block page_title %}Login Portal{% endblock %}
+{% block page_subtitle %}Access Your Citizen Grievance Dashboard or Officer Admin Console{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="card-custom">
+            
+            <!-- Tab switcher for Citizen vs Officer Login -->
+            <div class="d-flex border-bottom bg-light">
+                <button type="button" class="btn flex-fill py-3 fw-bold rounded-0 border-0 {% if role != 'admin' %}bg-white text-navy border-bottom border-primary border-3{% else %}text-secondary{% endif %}" onclick="switchLoginTab('citizen')" id="citizenTabBtn">
+                    <i class="fas fa-user me-2"></i> Citizen Login
+                </button>
+                <button type="button" class="btn flex-fill py-3 fw-bold rounded-0 border-0 {% if role == 'admin' %}bg-white text-navy border-bottom border-primary border-3{% else %}text-secondary{% endif %}" onclick="switchLoginTab('admin')" id="adminTabBtn">
+                    <i class="fas fa-shield-halved me-2"></i> Admin / Officer
+                </button>
+            </div>
+
+            <div class="card-custom-body p-4">
+                
+                <!-- CITIZEN LOGIN FORM -->
+                <form action="{{ url_for('login') }}" method="POST" id="citizenLoginForm" style="{% if role == 'admin' %}display: none;{% endif %}">
+                    <input type="hidden" name="login_type" value="citizen">
+                    
+                    <div class="mb-3">
+                        <label class="form-label" for="citizenUsername">Citizen Unique Username <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-secondary"><i class="fas fa-id-badge"></i></span>
+                            <input type="text" name="username" id="citizenUsername" class="form-control-custom" placeholder="e.g. CITIZEN-80124" required>
+                        </div>
+                        <div class="form-text">
+                            Enter the unique Username generated during your mobile registration.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="citizenPassword">Password <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-secondary"><i class="fas fa-lock"></i></span>
+                            <input type="password" name="password" id="citizenPassword" class="form-control-custom" placeholder="Enter your password" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-blue w-100 justify-content-center py-2 mb-3">
+                        <i class="fas fa-sign-in-alt"></i> Login to Citizen Dashboard
+                    </button>
+
+                    <div class="text-center">
+                        <span class="text-secondary small">New citizen? </span>
+                        <a href="{{ url_for('register') }}" class="text-primary fw-bold small">Verify Mobile & Register</a>
+                    </div>
+                </form>
+
+                <!-- ADMIN OFFICER LOGIN FORM -->
+                <form action="{{ url_for('login') }}" method="POST" id="adminLoginForm" style="{% if role != 'admin' %}display: none;{% endif %}">
+                    <input type="hidden" name="login_type" value="admin">
+
+                    <div class="mb-3">
+                        <label class="form-label" for="adminUsername">Officer Username <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-secondary"><i class="fas fa-user-shield"></i></span>
+                            <input type="text" name="username" id="adminUsername" class="form-control-custom" placeholder="e.g. admin" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="adminPassword">Officer Password <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-secondary"><i class="fas fa-key"></i></span>
+                            <input type="password" name="password" id="adminPassword" class="form-control-custom" placeholder="Enter officer password" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-navy w-100 justify-content-center py-2 mb-3">
+                        <i class="fas fa-shield-halved"></i> Access Admin Console
+                    </button>
+                </form>
+
+            </div>
+
+            <!-- College Mini-Project Demo Helpers -->
+            <div class="card-footer bg-light p-3 border-top">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="fw-bold small text-navy"><i class="fas fa-graduation-cap"></i> Demo Testing Credentials:</span>
+                    <span class="badge bg-warning text-dark">Mini-Project Mode</span>
+                </div>
+                <div class="row g-2 small">
+                    <div class="col-sm-6">
+                        <div class="p-2 border rounded bg-white">
+                            <div class="fw-semibold text-primary">Demo Citizen:</div>
+                            <div>User: <code>CITIZEN-80124</code></div>
+                            <div>Pass: <code>citizen123</code></div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-2 border rounded bg-white">
+                            <div class="fw-semibold text-primary">Demo Admin Officer:</div>
+                            <div>User: <code>admin</code></div>
+                            <div>Pass: <code>admin123</code></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function switchLoginTab(type) {
+    const citizenForm = document.getElementById('citizenLoginForm');
+    const adminForm = document.getElementById('adminLoginForm');
+    const citizenTab = document.getElementById('citizenTabBtn');
+    const adminTab = document.getElementById('adminTabBtn');
+
+    if (type === 'admin') {
+        citizenForm.style.display = 'none';
+        adminForm.style.display = 'block';
+        adminTab.className = 'btn flex-fill py-3 fw-bold rounded-0 border-0 bg-white text-navy border-bottom border-primary border-3';
+        citizenTab.className = 'btn flex-fill py-3 fw-bold rounded-0 border-0 text-secondary';
+    } else {
+        adminForm.style.display = 'none';
+        citizenForm.style.display = 'block';
+        citizenTab.className = 'btn flex-fill py-3 fw-bold rounded-0 border-0 bg-white text-navy border-bottom border-primary border-3';
+        adminTab.className = 'btn flex-fill py-3 fw-bold rounded-0 border-0 text-secondary';
+    }
+}
+</script>
+{% endblock %}

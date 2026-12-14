@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Complaint {{ complaint.complaint_id }} - Authority Portal{% endblock %}
+{% block page_title %}Complaint Details & Resolution{% endblock %}
+{% block page_subtitle %}Inspect Full Grievance Information, Audit History & Update Official Status{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{{ url_for('authority_dashboard') }}" class="btn-outline-navy btn-sm">
+        <i class="fas fa-arrow-left"></i> Back to Authority Dashboard
+    </a>
+    <span class="complaint-code" style="font-size: 1rem;">{{ complaint.complaint_id }}</span>
+</div>
+
+<div class="row g-4">
+    <!-- Complete Complaint Details -->
+    <div class="col-lg-7">
+        <div class="card-custom mb-4">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-file-lines text-primary"></i> Complete Complaint Details</h3>
+                <div>
+                    {% if complaint.status == 'Pending' %}
+                        <span class="status-pill pending">Pending</span>
+                    {% elif complaint.status == 'Under Review' %}
+                        <span class="status-pill under-review">Under Review</span>
+                    {% elif complaint.status == 'In Progress' %}
+                        <span class="status-pill in-progress">In Progress</span>
+                    {% elif complaint.status == 'Resolved' %}
+                        <span class="status-pill resolved">Resolved</span>
+                    {% else %}
+                        <span class="status-pill rejected">Rejected</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-custom-body">
+                <h4 class="fw-bold text-navy mb-2">{{ complaint.title }}</h4>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge bg-light text-dark border">
+                        <i class="fas fa-tag text-primary"></i> {{ complaint.category }}
+                    </span>
+                    <span class="urgency-badge urgency-{{ complaint.urgency|lower }}">
+                        Priority: {{ complaint.urgency }}
+                    </span>
+                </div>
+
+                <div class="p-3 rounded bg-light border mb-4">
+                    <div class="fw-bold small text-navy mb-1">Description</div>
+                    <p class="mb-0 text-secondary">{{ complaint.description }}</p>
+                </div>
+
+                <div class="p-3 rounded bg-light border mb-4">
+                    <div class="fw-bold small text-navy mb-2">
+                        <i class="fas fa-camera text-primary"></i> Attached Complaint Photo
+                    </div>
+                    {% if complaint.photo_path %}
+                        {% set photo_filename = complaint.photo_path.replace('uploads/', '', 1) %}
+                        <a href="{{ url_for('serve_uploaded_photo', filename=photo_filename) }}" target="_blank" title="Open full size image">
+                            <img src="{{ url_for('serve_uploaded_photo', filename=photo_filename) }}"
+                                 alt="Complaint Photo for {{ complaint.complaint_id }}"
+                                 class="img-fluid rounded border"
+                                 style="max-height: 320px; object-fit: contain; background: #FFFFFF;">
+                        </a>
+                    {% else %}
+                        <p class="mb-0 text-muted small fst-italic">No photo attached</p>
+                    {% endif %}
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded border h-100">
+                            <h6 class="fw-bold text-navy mb-2"><i class="fas fa-user text-primary"></i> Citizen Information</h6>
+                            <div class="small mb-1"><strong>Name:</strong> {{ complaint.citizen_name }}</div>
+                            <div class="small mb-1"><strong>Mobile:</strong> {{ complaint.mobile }}</div>
+                            <div class="small mb-1"><strong>Email:</strong> {{ complaint.citizen_email or 'No email registered' }}</div>
+                            <div class="small mb-1"><strong>Submitted:</strong> {{ complaint.created_at }}</div>
+                            <div class="small"><strong>Last Updated:</strong> {{ complaint.updated_at }}</div>
+                            {% if complaint.resolved_at %}
+                                <div class="small mt-1 text-success"><strong>Resolved At:</strong> {{ complaint.resolved_at }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded border h-100">
+                            <h6 class="fw-bold text-navy mb-2"><i class="fas fa-map-location-dot text-primary"></i> Jurisdiction Details</h6>
+                            <div class="small mb-1"><strong>District:</strong> {{ complaint.district }}</div>
+                            <div class="small mb-1"><strong>Taluk:</strong> {{ complaint.taluk }}</div>
+                            <div class="small mb-1"><strong>Gram Panchayat:</strong> {{ complaint.gram_panchayat }}</div>
+                            <div class="small"><strong>Village:</strong> {{ complaint.village }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded" style="background: #EFF6FF; border-left: 5px solid #2563EB;">
+                    <h6 class="fw-bold text-navy mb-1">
+                        <i class="fas fa-comment-dots text-primary"></i> Latest Resolution Remarks
+                    </h6>
+                    <p class="mb-0 text-secondary small">
+                        {{ complaint.admin_remarks or 'No remarks recorded yet.' }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Timeline -->
+        <div class="card-custom">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-clock-rotate-left text-primary"></i> Status Change History</h3>
+            </div>
+            <div class="card-custom-body">
+                {% if logs %}
+                    <div class="list-group">
+                        {% for log in logs %}
+                            <div class="list-group-item py-2 px-3 small">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-bold text-navy">{{ log.status }}</span>
+                                    <span class="text-muted">{{ log.created_at }}</span>
+                                </div>
+                                <div class="text-secondary">{{ log.remarks }}</div>
+                                <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                                    <i class="fas fa-user-check"></i> Updated by: {{ log.updated_by }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">No history logs recorded for this complaint yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Status & Add Resolution Remarks Form -->
+    <div class="col-lg-5">
+        <div class="card-custom">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-pen-to-square text-primary"></i> Update Status & Remarks</h3>
+            </div>
+            <div class="card-custom-body">
+                <form action="{{ url_for('authority_update_complaint', complaint_id=complaint.complaint_id) }}" method="POST">
+                    <div class="form-group">
+                        <label class="form-label" for="authorityStatusSelect">Complaint Status <span class="text-danger">*</span></label>
+                        <select name="status" id="authorityStatusSelect" class="form-select-custom" required>
+                            {% for st in allowed_statuses %}
+                                <option value="{{ st }}" {% if complaint.status == st %}selected{% endif %}>{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="authorityRemarksInput">Resolution Remarks <span class="text-danger">*</span></label>
+                        <textarea name="remarks" id="authorityRemarksInput" rows="4" class="form-control-custom" placeholder="Enter inspection findings, field action taken, or resolution details..." required>{{ complaint.admin_remarks }}</textarea>
+                        <div class="form-text">
+                            Updates are stored in the grievance database and recorded in the audit log.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-navy w-100 justify-content-center py-2">
+                        <i class="fas fa-save"></i> Save Status & Remarks
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Direct Email to Citizen Card -->
+        <div class="card-custom mt-4">
+            <div class="card-custom-header">
+                <h3><i class="fas fa-envelope-open-text text-primary"></i> Send Email to Citizen</h3>
+            </div>
+            <div class="card-custom-body">
+                <form action="{{ url_for('authority_send_email', complaint_id=complaint.complaint_id) }}" method="POST">
+                    <input type="hidden" name="redirect_to" value="detail">
+
+                    <div class="form-group">
+                        <label class="form-label">Registered Email</label>
+                        <input type="text" class="form-control-custom bg-light" value="{{ complaint.citizen_email or 'No email registered' }}" readonly>
+                        {% if not complaint.citizen_email %}
+                            <div class="form-text text-danger">This citizen does not have a registered email address.</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="detailEmailSubject">Subject <span class="text-danger">*</span></label>
+                        <input type="text" name="subject" id="detailEmailSubject" class="form-control-custom" value="Update on Complaint {{ complaint.complaint_id }}: {{ complaint.title }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="detailEmailMessage">Message <span class="text-danger">*</span></label>
+                        <textarea name="message" id="detailEmailMessage" rows="4" class="form-control-custom" placeholder="Write your email message to the citizen..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-blue w-100 justify-content-center py-2">
+                        <i class="fas fa-paper-plane"></i> Send Email
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

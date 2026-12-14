@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block title %}Authority Dashboard - Rural Management System{% endblock %}
+{% block page_title %}Authority Grievance Dashboard{% endblock %}
+{% block page_subtitle %}Monitor Citizen Complaints, Filter Jurisdictions & Update Resolution Status{% endblock %}
+
+{% block content %}
+<!-- Authority Welcome Banner -->
+<div class="card-custom mb-4" style="background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 100%); color: #FFFFFF; border: none;">
+    <div class="card-custom-body p-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <span class="badge bg-light text-navy rounded-pill px-3 py-1 fw-bold mb-2">
+                    <i class="fas fa-user-tie text-primary"></i> {{ session.get('designation') or 'Authority Officer' }}
+                </span>
+                <h2 style="font-size: 1.55rem; font-weight: 800; margin-bottom: 4px;">
+                    Welcome, {{ session.get('full_name') }}
+                </h2>
+                <p style="color: #CBD5E1; margin-bottom: 0; font-size: 0.9rem;">
+                    Reviewing citizen complaints submitted across District, Taluk, and Gram Panchayat levels.
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="{{ url_for('authority_logout') }}" class="btn-light-custom">
+                    <i class="fas fa-arrow-right-from-bracket text-danger"></i> Authority Logout
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard Metrics Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-folder-open"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">Total Complaints</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon amber">
+            <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.pending }}</div>
+            <div class="stat-label">Pending Complaints</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-screwdriver-wrench"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.in_progress }}</div>
+            <div class="stat-label">In Progress</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-circle-check"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ stats.resolved }}</div>
+            <div class="stat-label">Resolved Complaints</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Bar (District, Taluk, Gram Panchayat, Category) -->
+<div class="card-custom mb-4">
+    <div class="card-custom-header">
+        <h3><i class="fas fa-filter text-primary"></i> Filter Citizen Complaints</h3>
+        {% if filters.district or filters.taluk or filters.gram_panchayat or filters.category %}
+            <a href="{{ url_for('authority_dashboard') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-rotate-left"></i> Clear Filters
+            </a>
+        {% endif %}
+    </div>
+    <div class="card-custom-body">
+        <form action="{{ url_for('authority_dashboard') }}" method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label" for="authDistrictFilter">District</label>
+                <select name="district" id="authDistrictFilter" class="form-select-custom" data-selected="{{ filters.district }}">
+                    <option value="">All Districts</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="authTalukFilter">Taluk</label>
+                <select name="taluk" id="authTalukFilter" class="form-select-custom" data-selected="{{ filters.taluk }}">
+                    <option value="">All Taluks</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="authGpFilter">Gram Panchayat</label>
+                <select name="gram_panchayat" id="authGpFilter" class="form-select-custom" data-selected="{{ filters.gram_panchayat }}">
+                    <option value="">All Gram Panchayats</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="authCategoryFilter">Category</label>
+                <select name="category" id="authCategoryFilter" class="form-select-custom">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 d-flex justify-content-end gap-2">
+                <a href="{{ url_for('authority_dashboard') }}" class="btn-light-custom">Reset</a>
+                <button type="submit" class="btn-navy">
+                    <i class="fas fa-magnifying-glass"></i> Apply Filters
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Citizen Complaints Table -->
+<div class="card-custom">
+    <div class="card-custom-header">
+        <h3><i class="fas fa-list-check text-primary"></i> Citizen Complaints</h3>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">
+            {{ grievances|length }} Showing
+        </span>
+    </div>
+    <div class="card-custom-body p-0">
+        {% if grievances %}
+            <div class="table-custom-wrapper">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Complaint ID</th>
+                            <th>Citizen</th>
+                            <th>Title & Category</th>
+                            <th>Jurisdiction (District / Taluk / GP)</th>
+                            <th>Urgency</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for g in grievances %}
+                            <tr>
+                                <td>
+                                    <span class="complaint-code">{{ g.complaint_id }}</span>
+                                    <div class="text-muted" style="font-size: 0.72rem;">{{ g.created_at[:10] }}</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-navy" style="font-size: 0.88rem;">{{ g.citizen_name }}</div>
+                                    <div class="text-secondary small"><i class="fas fa-phone-alt fa-xs"></i> {{ g.mobile }}</div>
+                                    <div class="text-primary small">
+                                        <i class="fas fa-envelope fa-xs"></i>
+                                        {{ g.citizen_email or 'No email registered' }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-navy text-truncate" style="max-width: 240px;" title="{{ g.title }}">
+                                        {{ g.title }}
+                                    </div>
+                                    <div class="text-secondary small">{{ g.category }}</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold" style="font-size: 0.84rem;">{{ g.gram_panchayat }}</div>
+                                    <div class="text-muted small">{{ g.taluk }}, {{ g.district }}</div>
+                                </td>
+                                <td>
+                                    <span class="urgency-badge urgency-{{ g.urgency|lower }}">{{ g.urgency }}</span>
+                                </td>
+                                <td>
+                                    {% if g.status == 'Pending' %}
+                                        <span class="status-pill pending">Pending</span>
+                                    {% elif g.status == 'Under Review' %}
+                                        <span class="status-pill under-review">Under Review</span>
+                                    {% elif g.status == 'In Progress' %}
+                                        <span class="status-pill in-progress">In Progress</span>
+                                    {% elif g.status == 'Resolved' %}
+                                        <span class="status-pill resolved">Resolved</span>
+                                    {% else %}
+                                        <span class="status-pill rejected">Rejected</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <a href="{{ url_for('authority_complaint_detail', complaint_id=g.complaint_id) }}" class="btn btn-sm btn-primary py-1 px-2" style="font-size: 0.78rem;">
+                                            <i class="fas fa-eye"></i> View & Update
+                                        </a>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary py-1 px-2"
+                                                style="font-size: 0.78rem;"
+                                                data-complaint-id="{{ g.complaint_id }}"
+                                                data-citizen-name="{{ g.citizen_name }}"
+                                                data-citizen-email="{{ g.citizen_email or '' }}"
+                                                data-title="{{ g.title }}"
+                                                onclick="openAuthorityEmailModal(this)">
+                                            <i class="fas fa-envelope"></i> Send Email
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <div class="text-muted mb-3"><i class="fas fa-inbox fa-3x"></i></div>
+                <h5>No Complaints Match Your Filters</h5>
+                <p class="text-secondary small">Try clearing one or more filters to view all citizen complaints.</p>
+                <a href="{{ url_for('authority_dashboard') }}" class="btn-outline-navy btn-sm">Show All Complaints</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ================= SEND EMAIL TO CITIZEN MODAL ================= -->
+<div class="modal-overlay" id="authorityEmailModal">
+    <div class="modal-dialog-custom">
+        <div class="modal-header-custom">
+            <h4><i class="fas fa-envelope-open-text"></i> Send Email to Citizen</h4>
+            <button type="button" class="modal-close-btn" onclick="closeAuthorityEmailModal()">&times;</button>
+        </div>
+        <div class="modal-body-custom">
+            <form id="authorityEmailForm" method="POST">
+                <input type="hidden" name="redirect_to" value="dashboard">
+
+                <div class="mb-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="small text-secondary d-block">Complaint ID</span>
+                        <span class="complaint-code" id="emailModalComplaintId">GRV-XXXX</span>
+                    </div>
+                    <div class="text-end">
+                        <span class="small text-secondary d-block">Citizen</span>
+                        <strong class="text-navy small" id="emailModalCitizenName">-</strong>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Registered Email Address</label>
+                    <input type="text" id="emailModalRecipient" class="form-control-custom bg-light" readonly>
+                    <div id="emailMissingWarning" class="form-text text-danger" style="display: none;">
+                        This citizen has not registered a valid email address.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="emailModalSubject">Email Subject <span class="text-danger">*</span></label>
+                    <input type="text" name="subject" id="emailModalSubject" class="form-control-custom" placeholder="Enter email subject" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="emailModalMessage">Message <span class="text-danger">*</span></label>
+                    <textarea name="message" id="emailModalMessage" rows="4" class="form-control-custom" placeholder="Write your message to the citizen..." required></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-2">
+                    <button type="button" class="btn btn-light" onclick="closeAuthorityEmailModal()">Cancel</button>
+                    <button type="submit" id="emailModalSubmitBtn" class="btn-navy">
+                        <i class="fas fa-paper-plane"></i> Send Email
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openAuthorityEmailModal(btn) {
+    const complaintId = btn.getAttribute('data-complaint-id');
+    const citizenName = btn.getAttribute('data-citizen-name');
+    const citizenEmail = btn.getAttribute('data-citizen-email');
+    const title = btn.getAttribute('data-title');
+
+    const modal = document.getElementById('authorityEmailModal');
+    const form = document.getElementById('authorityEmailForm');
+    const idEl = document.getElementById('emailModalComplaintId');
+    const nameEl = document.getElementById('emailModalCitizenName');
+    const recipientEl = document.getElementById('emailModalRecipient');
+    const warningEl = document.getElementById('emailMissingWarning');
+    const subjectEl = document.getElementById('emailModalSubject');
+    const messageEl = document.getElementById('emailModalMessage');
+
+    form.action = '/authority/complaint/' + encodeURIComponent(complaintId) + '/send-email';
+    idEl.textContent = complaintId;
+    nameEl.textContent = citizenName;
+    recipientEl.value = citizenEmail || 'No email registered';
+    warningEl.style.display = citizenEmail ? 'none' : 'block';
+    subjectEl.value = 'Update on Complaint ' + complaintId + ': ' + title;
+    messageEl.value = '';
+
+    modal.classList.add('show');
+}
+
+function closeAuthorityEmailModal() {
+    const modal = document.getElementById('authorityEmailModal');
+    if (modal) {
+        modal.classList.remove('show');
+    }
+}
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        closeAuthorityEmailModal();
+    }
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const dbLocations = {{ db_locations | tojson }};
+    const distEl = document.getElementById('authDistrictFilter');
+    const talukEl = document.getElementById('authTalukFilter');
+    const gpEl = document.getElementById('authGpFilter');
+
+    const selectedDist = distEl.getAttribute('data-selected') || '';
+    const selectedTaluk = talukEl.getAttribute('data-selected') || '';
+    const selectedGp = gpEl.getAttribute('data-selected') || '';
+
+    function buildMergedHierarchy(lgdData) {
+        const merged = {};
+        if (lgdData) {
+            Object.keys(lgdData).forEach(d => {
+                merged[d] = {};
+                Object.keys(lgdData[d]).forEach(t => {
+                    merged[d][t] = [...lgdData[d][t]];
+                });
+            });
+        }
+        dbLocations.forEach(loc => {
+            if (!loc.district) return;
+            if (!merged[loc.district]) merged[loc.district] = {};
+            if (loc.taluk) {
+                if (!merged[loc.district][loc.taluk]) merged[loc.district][loc.taluk] = [];
+                if (loc.gram_panchayat && !merged[loc.district][loc.taluk].includes(loc.gram_panchayat)) {
+                    merged[loc.district][loc.taluk].push(loc.gram_panchayat);
+                }
+            }
+        });
+        return merged;
+    }
+
+    function initFilters(hierarchy) {
+        const districts = Object.keys(hierarchy).sort();
+        distEl.innerHTML = '<option value="">All Districts</option>';
+        districts.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.textContent = d;
+            if (d === selectedDist) opt.selected = true;
+            distEl.appendChild(opt);
+        });
+
+        function populateTaluks(distVal, talukToSelect) {
+            talukEl.innerHTML = '<option value="">All Taluks</option>';
+            gpEl.innerHTML = '<option value="">All Gram Panchayats</option>';
+            if (distVal && hierarchy[distVal]) {
+                Object.keys(hierarchy[distVal]).sort().forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t;
+                    opt.textContent = t;
+                    if (t === talukToSelect) opt.selected = true;
+                    talukEl.appendChild(opt);
+                });
+            }
+            populateGps(distVal, talukToSelect || talukEl.value, selectedGp);
+        }
+
+        function populateGps(distVal, talukVal, gpToSelect) {
+            gpEl.innerHTML = '<option value="">All Gram Panchayats</option>';
+            if (distVal && talukVal && hierarchy[distVal] && hierarchy[distVal][talukVal]) {
+                [...hierarchy[distVal][talukVal]].sort().forEach(gp => {
+                    const opt = document.createElement('option');
+                    opt.value = gp;
+                    opt.textContent = gp;
+                    if (gp === gpToSelect) opt.selected = true;
+                    gpEl.appendChild(opt);
+                });
+            }
+        }
+
+        distEl.addEventListener('change', function () {
+            populateTaluks(this.value, '');
+        });
+
+        talukEl.addEventListener('change', function () {
+            populateGps(distEl.value, this.value, '');
+        });
+
+        if (selectedDist) {
+            populateTaluks(selectedDist, selectedTaluk);
+        }
+    }
+
+    fetch('/static/data/karnataka_lgd.json')
+        .then(r => r.ok ? r.json() : fetch('/api/locations').then(res => res.json()))
+        .then(lgd => initFilters(buildMergedHierarchy(lgd)))
+        .catch(() => initFilters(buildMergedHierarchy({})));
+});
+</script>
+{% endblock %}

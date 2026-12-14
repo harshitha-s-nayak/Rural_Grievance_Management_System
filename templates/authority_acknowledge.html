@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Acknowledge Complaint {{ tracking.complaint_id }} - Authority Portal{% endblock %}
+{% block page_title %}Authority Complaint Acknowledgement{% endblock %}
+{% block page_subtitle %}Verify Complaint Receipt and Record Official Acknowledgement{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <a href="{{ url_for('authority_email_tracking') }}" class="btn-outline-navy btn-sm">
+        <i class="fas fa-arrow-left"></i> Back to Email Tracking
+    </a>
+    <span class="complaint-code" style="font-size: 1rem;">{{ tracking.complaint_id }}</span>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card-custom">
+            <div class="card-custom-header" style="background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 100%); color: #FFFFFF;">
+                <h3 style="color: #FFFFFF;">
+                    <i class="fas fa-file-circle-check"></i> Complaint Receipt Confirmation
+                </h3>
+                {% if tracking.ack_status == 'Acknowledged' %}
+                    <span class="badge bg-success text-white px-3 py-2">Acknowledged</span>
+                {% else %}
+                    <span class="badge bg-warning text-dark px-3 py-2">Pending Acknowledgement</span>
+                {% endif %}
+            </div>
+
+            <div class="card-custom-body p-4">
+                <h4 class="fw-bold text-navy mb-2">{{ tracking.title }}</h4>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge bg-light text-dark border">
+                        <i class="fas fa-tag text-primary"></i> {{ tracking.category }}
+                    </span>
+                    <span class="urgency-badge urgency-{{ tracking.urgency|lower }}">
+                        Priority: {{ tracking.urgency }}
+                    </span>
+                    <span class="badge bg-light text-dark border">
+                        Status: {{ tracking.complaint_status }}
+                    </span>
+                </div>
+
+                <div class="p-3 rounded bg-light border mb-4">
+                    <div class="fw-bold small text-navy mb-1">Complaint Description</div>
+                    <p class="mb-0 text-secondary">{{ tracking.description }}</p>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded border h-100 small">
+                            <h6 class="fw-bold text-navy mb-2"><i class="fas fa-user text-primary"></i> Citizen & Location</h6>
+                            <div class="mb-1"><strong>Citizen Name:</strong> {{ tracking.citizen_name }}</div>
+                            <div class="mb-1"><strong>Mobile:</strong> {{ tracking.mobile }}</div>
+                            <div class="mb-1"><strong>District:</strong> {{ tracking.district }}</div>
+                            <div class="mb-1"><strong>Taluk:</strong> {{ tracking.taluk }}</div>
+                            <div><strong>Gram Panchayat:</strong> {{ tracking.gram_panchayat }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded border h-100 small">
+                            <h6 class="fw-bold text-navy mb-2"><i class="fas fa-envelope text-primary"></i> Email Notification Info</h6>
+                            <div class="mb-1"><strong>Authority:</strong> {{ tracking.authority_name }}</div>
+                            <div class="mb-1"><strong>Authority Email:</strong> {{ tracking.authority_email }}</div>
+                            <div class="mb-1"><strong>Sent At:</strong> {{ tracking.sent_at }}</div>
+                            <div>
+                                <strong>Email Status:</strong>
+                                {% if tracking.email_status == 'Sent' %}
+                                    <span class="text-success fw-bold">Sent</span>
+                                {% else %}
+                                    <span class="text-danger fw-bold">Failed</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if tracking.ack_status == 'Acknowledged' %}
+                    <div class="alert-custom alert-success mb-4">
+                        <i class="fas fa-circle-check text-success fa-lg"></i>
+                        <div>
+                            <strong>Already Acknowledged:</strong> Receipt of complaint <strong>{{ tracking.complaint_id }}</strong> was acknowledged on <strong>{{ tracking.acknowledged_at }}</strong>.
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ url_for('authority_complaint_detail', complaint_id=tracking.complaint_id) }}" class="btn-navy">
+                            <i class="fas fa-eye"></i> Open Full Complaint Details
+                        </a>
+                        <a href="{{ url_for('authority_email_tracking') }}" class="btn-outline-navy">
+                            <i class="fas fa-list"></i> View Email Tracking Table
+                        </a>
+                    </div>
+                {% elif tracking.email_status != 'Sent' %}
+                    <div class="alert-custom alert-danger mb-4">
+                        <i class="fas fa-triangle-exclamation text-danger fa-lg"></i>
+                        <div>
+                            <strong>Email Delivery Failed:</strong> This complaint notification email has not been delivered yet
+                            {% if tracking.error_message %}({{ tracking.error_message }}){% endif %}.
+                            Please resend the email from the Email Tracking dashboard before acknowledging.
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ url_for('authority_email_tracking') }}" class="btn-navy">
+                            <i class="fas fa-envelope-open-text"></i> Go to Email Tracking
+                        </a>
+                        <a href="{{ url_for('authority_complaint_detail', complaint_id=tracking.complaint_id) }}" class="btn-outline-navy">
+                            <i class="fas fa-eye"></i> View Complaint Details
+                        </a>
+                    </div>
+                {% else %}
+                    <form action="{{ url_for('authority_acknowledge', token=tracking.ack_token) }}" method="POST">
+                        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between pt-2 border-top">
+                            <span class="small text-secondary">
+                                Clicking below confirms you have received and reviewed this complaint notification.
+                            </span>
+                            <button type="submit" class="btn-navy">
+                                <i class="fas fa-check-double"></i> Acknowledge Complaint
+                            </button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
