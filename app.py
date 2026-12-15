@@ -454,6 +454,19 @@ def index():
     return render_template('index.html', stats=stats)
 
 
+@app.route('/service-worker.js')
+def service_worker():
+    """Serves the PWA service worker at root scope '/' with no-cache headers."""
+    response = send_from_directory(
+        os.path.join(BASE_DIR, 'static'),
+        'service-worker.js',
+        mimetype='application/javascript'
+    )
+    response.headers['Cache-Control'] = 'no-cache'
+    response.headers['Service-Worker-Allowed'] = '/'
+    return response
+
+
 @app.route('/api/locations')
 def api_locations():
     """Returns the official Karnataka LGD hierarchy of Districts, Taluks, and Gram Panchayats."""

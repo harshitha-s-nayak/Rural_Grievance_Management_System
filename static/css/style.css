@@ -920,4 +920,35 @@ body {
     .step-circle {
         margin: 0;
     }
+
+    .app-topbar {
+        padding: 12px 16px;
+    }
+
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .modal-dialog-custom {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 576px) {
+    .portal-tag {
+        display: none;
+    }
+
+    .page-title-group h2 {
+        font-size: 1.05rem;
+    }
+
+    .page-title-group p {
+        font-size: 0.75rem;
+    }
+
+    .app-footer {
+        padding: 16px;
+    }
 }

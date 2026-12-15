@@ -997,5 +997,57 @@ class TestRuralManagementSystem(unittest.TestCase):
             if saved_abs and os.path.exists(saved_abs):
                 os.remove(saved_abs)
 
+    def test_26_pwa_manifest_icons_service_worker_and_html_meta(self):
+        """Test PWA manifest, 192/512 PNG icons, root service worker, and base.html PWA tags"""
+        import struct
+
+        # 1. Verify HTML head & service worker registration in base.html
+        home_resp = self.client.get('/')
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertIn(b'<link rel="manifest" href="/static/manifest.json">', home_resp.data)
+        self.assertIn(b'<meta name="theme-color" content="#123b6d">', home_resp.data)
+        self.assertIn(b'navigator.serviceWorker.getRegistration("/")', home_resp.data)
+        self.assertIn(b'navigator.serviceWorker.register("/service-worker.js"', home_resp.data)
+
+        # 2. Verify manifest.json
+        manifest_resp = self.client.get('/static/manifest.json')
+        self.assertEqual(manifest_resp.status_code, 200)
+        manifest = manifest_resp.get_json()
+        self.assertEqual(manifest['name'], 'Rural Grievance Management System')
+        self.assertEqual(manifest['short_name'], 'Rural Grievance')
+        self.assertEqual(manifest['start_url'], '/')
+        self.assertEqual(manifest['display'], 'standalone')
+        self.assertEqual(manifest['theme_color'], '#123b6d')
+        self.assertEqual(manifest['background_color'], '#ffffff')
+        self.assertEqual(manifest['orientation'], 'portrait')
+        icon_map = {icon['sizes']: icon['src'] for icon in manifest['icons']}
+        self.assertEqual(icon_map.get('192x192'), '/static/icons/icon-192.png')
+        self.assertEqual(icon_map.get('512x512'), '/static/icons/icon-512.png')
+        manifest_resp.close()
+
+        # 3. Verify PNG icons exist, load over HTTP, and have exact PNG IHDR dimensions
+        for expected_size, url in [(192, '/static/icons/icon-192.png'), (512, '/static/icons/icon-512.png')]:
+            icon_resp = self.client.get(url)
+            self.assertEqual(icon_resp.status_code, 200)
+            self.assertEqual(icon_resp.mimetype, 'image/png')
+            data = icon_resp.data
+            icon_resp.close()
+            self.assertTrue(data.startswith(b'\x89PNG\r\n\x1a\n'))
+            width, height = struct.unpack('>II', data[16:24])
+            self.assertEqual((width, height), (expected_size, expected_size))
+
+        # 4. Verify root service-worker.js route & safe static-only caching rules
+        sw_resp = self.client.get('/service-worker.js')
+        self.assertEqual(sw_resp.status_code, 200)
+        self.assertIn('javascript', sw_resp.mimetype)
+        self.assertEqual(sw_resp.headers.get('Cache-Control'), 'no-cache')
+        self.assertEqual(sw_resp.headers.get('Service-Worker-Allowed'), '/')
+        sw_text = sw_resp.data.decode('utf-8')
+        sw_resp.close()
+        self.assertIn('CACHE_NAME', sw_text)
+        self.assertIn('event.request.method !== "GET"', sw_text)
+        self.assertIn('event.request.mode === "navigate"', sw_text)
+        self.assertIn('!requestUrl.pathname.startsWith("/static/")', sw_text)
+
 if __name__ == '__main__':
     unittest.main()
