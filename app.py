@@ -4,6 +4,10 @@ import json
 import random
 import secrets
 import smtplib
+import ssl
+import requests
+from dotenv import load_dotenv
+load_dotenv()
 from email.message import EmailMessage
 from datetime import datetime
 from functools import wraps
@@ -259,55 +263,105 @@ def get_smtp_config():
     }, missing
 
 
+
 def send_email(to_email, subject, body, recipient_label='citizen'):
     """
-    Sends an email via SMTP using environment variable credentials.
-    Returns (success: bool, status_message: str) and never raises unhandled errors.
+    Sends an email using Brevo HTTPS API.
+    Returns (success, status_message).
     """
     recipient = (to_email or '').strip()
+
     if not is_valid_email(recipient):
         return False, f'Email not sent: {recipient_label} does not have a valid registered email address.'
 
     clean_subject = (subject or '').replace('\r', ' ').replace('\n', ' ').strip()
     clean_body = (body or '').strip()
+
     if not clean_subject or not clean_body:
         return False, 'Email not sent: subject and message body are required.'
 
-    cfg, missing = get_smtp_config()
+    api_key = os.getenv('BREVO_API_KEY')
+    sender_email = os.getenv('BREVO_SENDER_EMAIL')
+    sender_name = os.getenv(
+        'BREVO_SENDER_NAME',
+        'Rural Grievance Management System'
+    )
+
+    missing = []
+    if not api_key:
+        missing.append('BREVO_API_KEY')
+    if not sender_email:
+        missing.append('BREVO_SENDER_EMAIL')
+
     if missing:
-        return False, f"Email not sent: SMTP credentials are not configured in environment variables (missing {', '.join(missing)})."
+        return False, (
+            f"Email not sent: missing environment variable(s): "
+            f"{', '.join(missing)}."
+        )
 
-    if cfg['port'] is None or cfg['port'] <= 0:
-        return False, f"Email not sent: invalid SMTP_PORT configuration ('{cfg['port_raw']}')."
+    if not is_valid_email(sender_email):
+        return False, 'Email not sent: BREVO_SENDER_EMAIL is invalid.'
 
-    msg = EmailMessage()
-    msg['Subject'] = clean_subject
-    msg['From'] = cfg['from_addr']
-    msg['To'] = recipient
-    msg.set_content(clean_body)
+    url = 'https://api.brevo.com/v3/smtp/email'
+
+    headers = {
+        'accept': 'application/json',
+        'api-key': api_key,
+        'content-type': 'application/json'
+    }
+
+    payload = {
+        'sender': {
+            'name': sender_name,
+            'email': sender_email
+        },
+        'to': [
+            {'email': recipient}
+        ],
+        'subject': clean_subject,
+        'textContent': clean_body
+    }
 
     try:
-        if cfg['use_ssl']:
-            with smtplib.SMTP_SSL(cfg['host'], cfg['port'], timeout=10) as server:
-                server.login(cfg['user'], cfg['password'])
-                server.send_message(msg)
-        else:
-            with smtplib.SMTP(cfg['host'], cfg['port'], timeout=10) as server:
-                if cfg['use_tls']:
-                    server.starttls()
-                server.login(cfg['user'], cfg['password'])
-                server.send_message(msg)
-        return True, f'Email notification sent to {recipient}.'
-    except smtplib.SMTPAuthenticationError:
-        return False, 'Email delivery failed: SMTP authentication rejected (check SMTP_USER and SMTP_PASSWORD).'
-    except smtplib.SMTPRecipientsRefused:
-        return False, f'Email delivery failed: recipient address ({recipient}) was refused by SMTP server.'
-    except (TimeoutError, OSError) as exc:
-        return False, f'Email delivery failed: unable to connect to SMTP server ({exc}).'
-    except smtplib.SMTPException as exc:
-        return False, f'Email delivery failed: {exc}'
+        response = requests.post(
+            url,
+            headers=headers,
+            json=payload,
+            timeout=20
+        )
+
+        if response.status_code in (200, 201, 202):
+            return True, f'Email accepted by Brevo for {recipient}.'
+
+        print(
+            f"Brevo API error: HTTP {response.status_code}"
+        )
+
+        if response.status_code == 401:
+            return False, 'Email delivery failed: Brevo API authentication failed. Check your API key.'
+
+        if response.status_code == 400:
+            return False, 'Email delivery failed: Brevo rejected the email details. Check your verified sender and recipient information.'
+
+        return False, (
+            f'Email delivery failed: Brevo API returned '
+            f'HTTP {response.status_code}.'
+        )
+
+    except requests.exceptions.Timeout:
+        return False, 'Email delivery failed: Brevo API request timed out.'
+
+    except requests.exceptions.ConnectionError:
+        return False, 'Email delivery failed: could not connect to Brevo API.'
+
+    except requests.exceptions.RequestException as exc:
+        print(f"Brevo request error: {type(exc).__name__}")
+        return False, 'Email delivery failed: Brevo API request error.'
+
     except Exception as exc:
-        return False, f'Email delivery failed: {exc}'
+        print(f"Unexpected email error: {type(exc).__name__}")
+        return False, 'Email delivery failed: unexpected application error.'
+
 
 
 def send_complaint_acknowledgement_email(to_email, citizen_name, complaint_id, title, category, district, taluk, gram_panchayat):
@@ -1197,13 +1251,19 @@ def authority_email_tracking():
     pending_count = cursor.fetchone()[0]
     conn.close()
 
-    _, smtp_missing = get_smtp_config()
+    brevo_missing = []
+
+    if not os.getenv('BREVO_API_KEY'):
+        brevo_missing.append('BREVO_API_KEY')
+
+    if not os.getenv('BREVO_SENDER_EMAIL'):
+        brevo_missing.append('BREVO_SENDER_EMAIL')
 
     return render_template(
         'authority_email_tracking.html',
         records=records,
         status_filter=status_filter,
-        smtp_missing=smtp_missing,
+        brevo_missing=brevo_missing,
         summary={
             'total': total_emails,
             'sent': sent_count,
